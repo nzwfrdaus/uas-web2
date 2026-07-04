@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Administrator {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  avatar    String?
+  role      String   @default("admin")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("administrators")
+}
+
+model Room {
+  id           Int      @id @default(autoincrement())
+  roomNumber   String   @unique @map("room_number")
+  type         String
+  description  String?
+  price        Float
+  status       String   @default("available")
+  image        String?
+  floor        Int      @default(1)
+  size         String?
+  maxOccupancy Int      @default(1) @map("max_occupancy")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  tenants    Tenant[]
+  facilities RoomFacility[]
+
+  @@index([status])
+  @@index([type])
+  @@map("rooms")
+}
+
+model Facility {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  icon        String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  rooms RoomFacility[]
+
+  @@map("facilities")
+}
+
+model RoomFacility {
+  id         Int @id @default(autoincrement())
+  roomId     Int @map("room_id")
+  facilityId Int @map("facility_id")
+
+  room     Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  facility Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, facilityId])
+  @@map("room_facilities")
+}
+
+model Tenant {
+  id             Int       @id @default(autoincrement())
+  fullName       String    @map("full_name")
+  email          String?
+  phone          String
+  gender         String
+  occupation     String?
+  address        String?
+  emergencyName  String?   @map("emergency_name")
+  emergencyPhone String?   @map("emergency_phone")
+  checkInDate    DateTime  @map("check_in_date")
+  checkOutDate   DateTime? @map("check_out_date")
+  status         String    @default("active")
+  roomId         Int       @map("room_id")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  room     Room      @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  payments Payment[]
+
+  @@index([status])
+  @@index([roomId])
+  @@map("tenants")
+}
+
+model Payment {
+  id            Int      @id @default(autoincrement())
+  tenantId      Int      @map("tenant_id")
+  month         String
+  year          Int
+  amount        Float
+  paymentDate   DateTime @default(now()) @map("payment_date")
+  paymentMethod String   @map("payment_method")
+  status        String   @default("paid")
+  notes         String?
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([status])
+  @@index([month, year])
+  @@map("payments")
+}
+
+model Activity {
+  id        Int      @id @default(autoincrement())
+  action    String
+  details   String?
+  entity    String
+  entityId  Int?     @map("entity_id")
+  adminName String   @map("admin_name")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([entity])
+  @@index([createdAt])
+  @@map("activities")
+}
